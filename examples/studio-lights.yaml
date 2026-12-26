@@ -1,0 +1,88 @@
+# Merge this package into a 360 x 360 LVGL node with a single LVGL instance.
+# The widgets change only this demonstration screen.
+lvgl:
+  bg_color: 0x0B1626
+  widgets:
+    - label:
+        align: CENTER
+        y: -143
+        text: "STUDIO     /     LIGHTS"
+        text_color: 0x6CDED3
+    - button:
+        id: studio_power
+        align: CENTER
+        y: -61
+        width: 108
+        height: 108
+        radius: 54
+        bg_color: 0x26374D
+        checkable: true
+        checked:
+          bg_color: 0xFFBE56
+        widgets:
+          - label:
+              align: CENTER
+              text: "\uF011"
+              text_font: montserrat_36
+        on_value:
+          then:
+            - script.execute: studio_readout
+    - label:
+        id: studio_status
+        align: CENTER
+        y: 22
+        text: "Desk lamp   Off"
+        text_color: 0xF2F5FC
+        text_font: montserrat_26
+    - slider:
+        id: studio_level
+        align: CENTER
+        y: 72
+        width: 252
+        height: 11
+        value: 32
+        min_value: 0
+        max_value: 100
+        bg_color: 0x283C53
+        indicator:
+          bg_color: 0x54D9C8
+        on_value:
+          then:
+            - lvgl.widget.update:
+                id: studio_power
+                state:
+                  checked: !lambda return x > 0;
+            - script.execute: studio_readout
+    - button:
+        align: CENTER
+        y: 133
+        width: 238
+        height: 46
+        radius: 23
+        bg_color: 0x192F45
+        widgets:
+          - label:
+              align: CENTER
+              text_font: montserrat_18
+              text: Hold for night mode
+        on_long_press:
+          then:
+            - lvgl.slider.update:
+                id: studio_level
+                animated: false
+                value: 8
+            - lvgl.widget.update:
+                id: studio_power
+                state:
+                  checked: true
+            - script.execute: studio_readout
+
+script:
+  - id: studio_readout
+    then:
+      - lvgl.label.update:
+          id: studio_status
+          text: !lambda |-
+            if (!lv_obj_has_state(id(studio_power), LV_STATE_CHECKED))
+              return std::string("Desk lamp   Off");
+            return std::string("Desk lamp   ") + std::to_string(lv_slider_get_value(id(studio_level))) + "%";

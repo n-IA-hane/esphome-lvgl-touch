@@ -1,0 +1,7 @@
+# Paste this in a Manual card. Match the entity IDs and ESPHome action prefix.
+type: custom:esp-remote-desktop
+name: Studio
+entity: image.studio_screen
+remote_capture_id: sensor.touch_lvgl_s3_screenshot_id
+remote_capture_status: sensor.touch_lvgl_s3_screenshot_status
+remote_service: touch_lvgl_s3

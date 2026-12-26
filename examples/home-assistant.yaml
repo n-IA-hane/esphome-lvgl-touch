@@ -1,0 +1,10 @@
+# Merge under the existing template key in configuration.yaml.
+# Replace the hostname and both sensor references if you rename the node.
+template:
+  - image:
+      - name: Studio screen
+        unique_id: studio_lvgl_screen
+        availability: >-
+          {{ has_value('sensor.touch_lvgl_s3_screenshot_id') and states('sensor.touch_lvgl_s3_screenshot_id') != '' }}
+        url: >-
+          http://touch-lvgl-s3.local/esp_screenshot/screen/image.jpg?capture={{ states('sensor.touch_lvgl_s3_screenshot_id') }}

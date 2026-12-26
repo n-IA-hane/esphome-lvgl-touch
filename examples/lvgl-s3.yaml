@@ -1,0 +1,70 @@
+# From https://github.com/n-IA-hane/esphome-lvgl-touch
+# If my work has helped you, please consider a donation.
+# Your support helps me maintain this project and build new ones.
+# https://github.com/sponsors/n-IA-hane
+
+# Adapt pins, PSRAM and Wi-Fi to the board. Configure API encryption before use.
+# Tap the switch near (120, 120), then capture another screenshot to see its state.
+substitutions:
+  lvgl_touch_components_source: ../esphome/components
+
+esphome:
+  name: touch-lvgl-s3
+  min_version: 2026.12.0
+  compile_process_limit: 2
+
+esp32:
+  board: esp32-s3-devkitc-1
+  framework:
+    type: esp-idf
+
+logger:
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+wifi:
+  ssid: screenshot-example
+  password: example-password
+
+external_components:
+  - source: github://n-IA-hane/esphome-screenshot@dev
+    components: [esp_screenshot]
+
+spi:
+  clk_pin: GPIO14
+  mosi_pin: GPIO13
+
+display:
+  - platform: mipi_spi
+    id: screen
+    model: GC9A01A
+    cs_pin: GPIO15
+    dc_pin: GPIO16
+    invert_colors: false
+    auto_clear_enabled: false
+    update_interval: never
+
+lvgl:
+  id: lvgl_ui
+  displays: [screen]
+  widgets:
+    - switch:
+        id: demo_switch
+        align: CENTER
+
+esp_screenshot:
+  id: screen_capture
+  lvgl_id: lvgl_ui
+  path: screen
+  quality: 85
+  max_jpeg_size: 65536
+  capture_id:
+    name: Screenshot ID
+  capture_status:
+    name: Screenshot status
+
+packages:
+  screenshot: github://n-IA-hane/esphome-screenshot/packages/screenshot.yaml@dev
+  touch: !include ../packages/touch.yaml
