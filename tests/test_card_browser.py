@@ -185,3 +185,70 @@ def test_offline_cancels_pending_capture(page, remote):
     expect(remote.locator(".live")).to_be_disabled()
     expect(remote.locator("img")).to_be_hidden()
     assert page.evaluate("sent.map(s=>s[1])") == ["turn_on"]
+
+
+def test_half_resolution_uses_full_touch_surface_for_taps_and_swipes(page, remote):
+    page.evaluate("""() => {
+      device = {...device};
+      device.entities = {...device.entities,
+        "sensor.desk_screenshot_scale": {device_id:"esp"},
+        "sensor.other_screenshot_scale": {device_id:"other"}};
+      device.states["sensor.desk_screenshot_scale"] = {state:"2"};
+      device.states["sensor.other_screenshot_scale"] = {state:"1"};
+      const fetch = device.fetchWithAuth;
+      device.fetchWithAuth = async (...args) => new Response((await (await fetch(...args)).text())
+        .replace("1280", "640").replace("800", "400"), {headers:{"Content-Type":"image/svg+xml"}});
+      card.hass = {...device};
+    }""")
+    page.wait_for_function("card.screen.img.naturalWidth===640 && card.screen.frame==='one'")
+    rect = remote.locator("img").bounding_box()
+    x, y = rect["x"] + rect["width"]/2, rect["y"] + rect["height"]/2
+    page.mouse.click(x, y)
+    tap = page.evaluate("sent[0]")
+    assert tap[1] == "desk_touch"
+    assert abs(tap[2]["x"] - 640) <= 1 and abs(tap[2]["y"] - 400) <= 1
+    page.wait_for_function("!card.screen.sending")
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(rect["x"] + rect["width"] + 5, rect["y"] + rect["height"] - 1)
+    page.mouse.up()
+    swipe = page.evaluate("sent.find(s=>s[1]==='desk_swipe')[2]")
+    assert abs(swipe["x1"] - 640) <= 1 and abs(swipe["y1"] - 400) <= 1
+    assert (swipe["x2"], swipe["y2"]) == (1279, 799)
+
+
+def test_scale_must_be_known_and_stable_during_input(page, remote):
+    page.evaluate("""() => {
+      device = {...device};
+      device.entities = {...device.entities, "sensor.desk_screenshot_scale": {device_id:"esp"}};
+      card.hass = {...device};
+    }""")
+    page.wait_for_function("card.screen.frame==='one'")
+    rect = remote.locator("img").bounding_box()
+    x, y = rect["x"] + rect["width"]/2, rect["y"] + rect["height"]/2
+    for value in (None, "unknown", "unavailable", "3", "0"):
+        if value is not None:
+            page.evaluate("v => {device.states['sensor.desk_screenshot_scale']={state:v}; card.hass=device}", value)
+        page.mouse.click(x, y)
+        assert page.evaluate("sent") == []
+    page.evaluate("""() => {
+      device.states["sensor.desk_screenshot_scale"].state="2";
+      card.hass={...device, entities:{...device.entities, "sensor.second_screenshot_scale":{device_id:"esp"}}};
+    }""")
+    page.wait_for_function("card.screen.frame==='one'")
+    page.mouse.click(x, y)
+    assert page.evaluate("sent") == []
+    page.evaluate("card.hass=device")
+    page.wait_for_function("card.screen.frame==='one'")
+    page.mouse.down()
+    page.evaluate("device.states['sensor.desk_screenshot_scale'].state='1'; card.hass=device")
+    page.mouse.up()
+    assert page.evaluate("sent") == []
+    page.mouse.down()
+    page.evaluate("device.states['sensor.desk_screenshot_scale'].state='unknown'; card.hass=device")
+    page.evaluate("device.states['sensor.desk_screenshot_scale'].state='1'; card.hass=device")
+    page.mouse.up()
+    assert page.evaluate("sent") == []
+    page.mouse.click(x, y)
+    assert page.evaluate("sent[0][1]") == "desk_touch"
+    assert abs(page.evaluate("sent[0][2].x") - 640) <= 1

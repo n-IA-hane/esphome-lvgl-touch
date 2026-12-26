@@ -70,9 +70,9 @@ function resolve(hass, config) {
   const device = config.device_id || owner(config.entity) || owner(config.remote_capture_id);
   if (!device) return null;
   const entries = Object.keys(registry).filter(id => owner(id) === device);
-  const find = (domain, suffix) => {
+  const find = (domain, suffix, ambiguous = "") => {
     const matches = entries.filter(id => id.startsWith(domain + ".") && id.endsWith(suffix));
-    return matches.length === 1 ? matches[0] : "";
+    return matches.length > 1 ? ambiguous : matches[0] || "";
   };
   const id = config.remote_capture_id || find("sensor", "_screenshot_id");
   const status = config.remote_capture_status || find("sensor", "_screenshot_status");
@@ -98,7 +98,8 @@ function resolve(hass, config) {
     }
   }
   const action = suffix => services[prefix + "_" + suffix] ? prefix + "_" + suffix : "";
-  return {id, status, image, light, name, capture:action("take_screenshot"),
+  return {id, status, image, light, name, scale:find("sensor", "_screenshot_scale", null),
+    capture:action("take_screenshot"),
     poll:action("take_screenshot_if_changed"), tap:action("touch"), swipe:action("swipe")};
 }
 
@@ -200,7 +201,7 @@ class RemoteScreen {
       e.preventDefault();
       this.img.setPointerCapture(e.pointerId);
       feedback(e);
-      this.gesture = {start, time:performance.now(), pointer:e.pointerId, frame:this.frame};
+      this.gesture = {start, factor:this.captureScale(), time:performance.now(), pointer:e.pointerId, frame:this.frame};
     };
     this.img.onlostpointercapture = this.img.onpointercancel = () => {
       if (!this.gesture) return;
@@ -255,6 +256,10 @@ class RemoteScreen {
       this.setLive(false);
       this.hint.textContent = this.t("Screen unavailable");
       return;
+    }
+    if (this.gesture && this.gesture.factor !== this.captureScale()) {
+      this.gesture = null;
+      this.cursor.hidden = true;
     }
     const id = this.state(s.id);
     if (!available(id)) {
@@ -370,9 +375,18 @@ class RemoteScreen {
       available(this.state(s.id)) && (!s.status || ["Ready","Busy","Capturing"].includes(this.state(s.status)));
   }
 
+  captureScale() {
+    // Older firmware has no scale sensor. Ambiguous or missing states cannot
+    // safely identify the touch coordinates of a reduced screenshot.
+    const id = this.source?.scale;
+    return id === "" ? 1 : Number(this.state(id));
+  }
+
   point(e, clamp = false) {
     const {left,top,width,height} = this.img.getBoundingClientRect();
-    const w = this.img.naturalWidth, h = this.img.naturalHeight;
+    const factor = this.captureScale();
+    if (factor !== 1 && factor !== 2) return null;
+    const w = this.img.naturalWidth * factor, h = this.img.naturalHeight * factor;
     const scale = Math.min(width/w, height/h);
     if (!w || !h || !scale) return null;
     const x = Math.floor((e.clientX-left-(width-w*scale)/2)/scale);
@@ -386,7 +400,7 @@ class RemoteScreen {
     this.gesture = null;
     this.cursor.hidden = true;
     const end = this.point(e, true), s = this.source;
-    if (!g || g.pointer !== e.pointerId || !end || !this.canTouch()) {
+    if (!g || g.pointer !== e.pointerId || !end || g.factor !== this.captureScale() || !this.canTouch()) {
       if (!this.dead) this.update(this.hass);
       return;
     }

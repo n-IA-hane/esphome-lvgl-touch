@@ -74,6 +74,19 @@ For a small round GC9A01A, use the separate [S3 example](../examples/lvgl-s3.yam
 
 The editor clears the previous bindings when you change devices. Automatic selection needs one unambiguous match. If several images belong to an ESP, specify the correct one. With an unlinked image, select the device or its capture ID sensor. The desktop supports one pointer at a time. Dragging sends a bounded path after release. There is no continuous mouse tracking.
 
+### Half-resolution screenshots
+
+The card reads the ESPHome device’s diagnostic sensor ending in
+`_screenshot_scale`. A value of `1` uses the full image dimensions. With `2`,
+a 640 × 400 screenshot covers a 1280 × 800 display. A tap at the center
+sends (640, 400), and a swipe to the lower right ends at (1279, 799).
+Use full LVGL coordinates in direct actions as well.
+
+Older firmware without this sensor defaults to full resolution. Keep the
+standard suffix when using reduced images. If the sensor is ambiguous,
+unavailable or reports another value, the card displays the image and ignores
+gestures. Repeat a gesture if the scale changed while pressing.
+
 ## Access and privacy
 
 * Enable [ESPHome API encryption](https://esphome.io/components/api/) and grant control only to trusted users. A touch on an automation button can operate equipment.
