@@ -2,6 +2,20 @@
 
 Start with the [installation walkthrough](../README.md#quick-start). For input alone, include [touch.yaml](../packages/touch.yaml) and use the native actions below. The package registers an LVGL pointer. It needs no physical touch controller.
 
+## Try a remote phone
+
+![A Home Assistant user follows an animated assistant, swipes and holds a contact on a round ESP32 screen.](images/ws3-guide.png)
+
+On a compatible VoIP Stack round display, switch **Live** on. Drag from the
+lower half of the assistant screen toward the top to open Contacts. Hold
+a favorite with several visible routes, then release to see the choices.
+The star marks the default route. A short tap on another row, including its
+handset icon, calls that destination. To leave without calling, use the back
+arrow. Swipe down from the top of the list to return to the assistant.
+
+The illustration shows a round screen. The card displays the full rectangular
+image buffer. Other ESPHome projects follow their own navigation and gestures.
+
 ## Direct actions
 
 With the [S3 example](../examples/lvgl-s3.yaml) installed and connected, open **Developer tools > Actions** and try the center switch.

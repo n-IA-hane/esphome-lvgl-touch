@@ -1,6 +1,6 @@
 # ESPHome LVGL Touch
 
-![n-IA-hane switches on a lamp from the sofa. A ghost at the wall switch protests, “But I was the remote!”](docs/images/remote-desktop.png)
+![From a PC in the studio, n-IA-hane uses Home Assistant to switch on a lamp on the ESP32 panel in the living room.](docs/images/remote-desktop.png)
 
 **Put your ESPHome touchscreen on a Home Assistant dashboard. Tap a button, drag a slider or hold for a scene.** LVGL handles the gesture on the device, so the controls you already built keep their callbacks.
 
@@ -8,11 +8,17 @@
 
 [Quick start](#quick-start) · [Install the card](#install-the-card) · [Examples](#examples) · [Troubleshooting](docs/GUIDE.md#troubleshooting) · [Source and tests](SOURCE.md)
 
+## From the assistant to a call
+
 <p align="center">
-  <img src="docs/images/remote-desktop.gif" width="430" alt="ESP Remote Desktop turns the lamp on, drags it to 83 percent, then holds Night mode to dim it to 8 percent.">
+  <img src="docs/images/ws3-remote.gif" width="430" alt="Turn Live on, watch the assistant, swipe up to Contacts, hold Alex and tap the handset next to Mobile.">
 </p>
 
-*The card and the LVGL pointer driver are real. This [desktop demo](SOURCE.md) uses a simulated lamp and a test transport. Timing is edited.*
+**Live on → swipe up → hold Alex → tap the handset beside Mobile.**
+The assistant frames came from a real Waveshare ESP32-S3 Touch LCD 1.85C V2.
+The contact list and call use a [lab simulation](SOURCE.md) with fictional numbers.
+On a connected phone the final tap places a call. The card sends gestures.
+The ESP's own firmware decides what those gestures do.
 
 ## Quick start
 
@@ -79,6 +85,12 @@ Check the ESPHome action names in **Developer tools > Actions**. For `esphome.to
 ### Try a gesture
 
 Choose **Refresh now** to see a single frame. **Live off** and **Live on** show the current state. Tap that control to switch modes. Use the expand icon for small targets.
+
+<p align="center">
+  <img src="docs/images/remote-desktop.gif" width="430" alt="ESP Remote Desktop turns the lamp on, drags it to 83 percent, then holds Night mode to dim it to 8 percent.">
+</p>
+
+*The card and the LVGL pointer driver are real. This [desktop demo](SOURCE.md) uses a simulated lamp and a test transport. Timing is edited.*
 
 | Tap the power button | Hold for night mode |
 | --- | --- |
